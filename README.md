@@ -127,7 +127,7 @@ A flat backup moves when exactly one file of that name exists in the library and
 
 Folder paths travel through the browser with their slashes swapped for `[-]`. `decodePath()` / `encodePath()` handle the codec; run every inbound folder value through `decodePath()`.
 
-Every path is canonicalized and checked to be inside the root before anything touches the disk — `..` segments, absolute paths and directory parts in file names are refused with `MEDIAMANAGER_ERROR_INVALID_PATH`. Paths stay forward-slashed on every platform.
+Every path is canonicalized and checked to be inside the root before anything touches the disk — `..` segments that leave the root, absolute paths, directory parts in file names, a colon in a folder path and a NUL byte anywhere are refused with `MEDIAMANAGER_ERROR_INVALID_PATH`. Paths stay forward-slashed on every platform.
 
 ## Translation keys
 
@@ -183,6 +183,7 @@ composer test
 
 ## Changelog
 
+- **3.0.1** - **Security**: a folder path holding `://` escaped the root on symfony/filesystem 7.4.22 and earlier (CVE-2026-135803): `PathResolver` refuses a colon in a folder path and any `..` left after canonicalisation, and symfony/filesystem is required at `^7.4.23`; a NUL byte in a folder or file name is refused (PHP 8.6 file functions throw on it).
 - **3.0.0** - Uploads are accepted on the stored extension (`exts*` lists) and the mime `finfo` reads off the bytes, never on the announced mime (new `MEDIAMANAGER_ERROR_UPLOAD_EXTENSION`; `jfif` stored as `jpg`); protect backups are filed under the file's relative path, follow renames, moves and deletes, `isProtected(folder, file)`, `bin/migrate-protect` for the 2.x flat slots; `decodePath()` keeps `+`; `renameFolder()` refuses separators; the system-folder guard ignores case; a missing root answers `MEDIAMANAGER_ERROR_ROOT_NOT_FOUND` instead of throwing.
 - **2.0.1** - A system folder spelled `photos/../pages` or `./pages` could be renamed, moved or deleted: the guard judges where the path lands.
 - **2.0.0** - `Upload` replaced by `MediaManager::upload()` (explicit target folder, library quotas, `UploadResult`); the manager layer.
