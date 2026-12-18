@@ -75,9 +75,16 @@ final class PathResolver
       return $this->rootPath;
     }
 
+    // a NUL byte makes PHP 8.6 file functions throw; a colon is no folder
+    // name, and before symfony/filesystem 7.4.23 a `://` turned all that
+    // precedes it into a root whose `..` were never resolved
+    if (\str_contains($folder, "\0") || \str_contains($folder, ':')) {
+      return null;
+    }
+
     $absolute = Path::canonicalize($this->rootPath . '/' . $folder);
 
-    if (false === $this->contains($absolute)) {
+    if (false === $this->contains($absolute) || $this->hasTraversal($absolute)) {
       return null;
     }
 
@@ -161,10 +168,19 @@ final class PathResolver
 
   private function isBareFilename(string $fileName): bool
   {
-    if (\str_contains($fileName, '/') || \str_contains($fileName, '\\')) {
+    if (\str_contains($fileName, '/') || \str_contains($fileName, '\\') || \str_contains($fileName, "\0")) {
       return false;
     }
 
     return '.' !== $fileName && '..' !== $fileName;
+  }
+
+  /**
+   * A `..` segment left after canonicalisation: the path was not resolved
+   * against the root, whatever contains() concluded.
+   */
+  private function hasTraversal(string $absolutePath): bool
+  {
+    return \in_array('..', \explode('/', $absolutePath), true);
   }
 }
