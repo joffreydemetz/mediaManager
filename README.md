@@ -8,6 +8,8 @@ Framework-agnostic media library management: browse, reshape and fill a media fo
 composer require jdz/mediamanager
 ```
 
+Requires PHP 8.2 or higher (tested on PHP 8.2 to 8.6) with the `gd` and `fileinfo` extensions; `exif` is optional (without it an uploaded photo is resized but not turned upright).
+
 ## MediaManager
 
 `JDZ\MediaManager\Manager\MediaManager` is the whole API. Point it at a folder and it owns everything under it.
@@ -70,7 +72,7 @@ if (false === $result->isSuccess()) {
 ```
 
 ```php
-$manager->createFolder('photos', '2025');
+$manager->createFolder('photos', '2025');                 // data: folder — the name is one segment
 $manager->renameFolder('photos/2024', 'archives-2024');   // data: folder
 $manager->moveFolder('photos/2024', 'archive');           // data: folder
 $manager->deleteFolder('photos/2024');                    // data: parent — refuses non-empty
@@ -96,7 +98,7 @@ What gets in is decided by the name the file will be **stored** under and by its
 1. the extension must sit in `extsImage` or `extsDocument` (compared lowercased; no extension, no upload) — otherwise `MEDIAMANAGER_ERROR_UPLOAD_FILE_UNAUTH_EXT`;
 2. the mime `finfo` reads off the bytes must belong to that extension's family (`jpg` ↔ `image/jpeg`, `pdf` ↔ `application/pdf`, the OOXML / OpenDocument families, …) — a PNG renamed `.jpg` or a script named `.png` is `MEDIAMANAGER_ERROR_UPLOAD_EXTENSION`. An extension the built-in table does not know falls back on the configured `mimes*` lists.
 
-`jpeg` and `jfif` are stored as `jpg`. Weight is checked against the config, the name is slugged (camelCase split, transliterated, lowercased, dash-separated), collisions get `-1`, `-2`, `-3` unless `$force`, then oversized pictures are downscaled in place (GD via Imagine, EXIF autorotate). A failed resize never fails the upload. The `mimes*` lists still feed Dropzone's `acceptedFiles` (`getDropzoneParams()`).
+`jpeg` and `jfif` are stored as `jpg`. Weight is checked against the config, the name is slugged (camelCase split, transliterated, lowercased, dash-separated), collisions get `-1`, `-2`, `-3` unless `$force`, then oversized pictures are downscaled in place (GD via Imagine, EXIF autorotate when ext-exif is loaded). A failed resize never fails the upload. The `mimes*` lists still feed Dropzone's `acceptedFiles` (`getDropzoneParams()`).
 
 Library quotas are enforced up front — `$manager->getStats()` exposes the counters and the verdict:
 
@@ -127,7 +129,7 @@ A flat backup moves when exactly one file of that name exists in the library and
 
 Folder paths travel through the browser with their slashes swapped for `[-]`. `decodePath()` / `encodePath()` handle the codec; run every inbound folder value through `decodePath()`.
 
-Every path is canonicalized and checked to be inside the root before anything touches the disk — `..` segments that leave the root, absolute paths, directory parts in file names, a colon in a folder path and a NUL byte anywhere are refused with `MEDIAMANAGER_ERROR_INVALID_PATH`. Paths stay forward-slashed on every platform.
+Every path is canonicalized and checked to be inside the root before anything touches the disk — `..` segments that leave the root, absolute paths, directory parts in file names, a colon in a folder path (which also covers the `scheme://` form), a NUL byte anywhere (an uploaded file's client name included) are refused with `MEDIAMANAGER_ERROR_INVALID_PATH`. A leading `/` is not an absolute path here: it is appended to the root. `createFolder()` and `renameFolder()` take one segment as the name: a `/`, `\`, `[-]`, `.` or `..` is refused. Paths stay forward-slashed on every platform.
 
 ## Translation keys
 
@@ -143,6 +145,8 @@ The package never renders a message. It returns keys, which the consumer transla
 
 ## Trees
 
+**Deprecated since 3.1.0, removed in 4.0.0**: no consumer uses them; `getTree()` and `getSelectorList()` cover the pickers.
+
 `ImageTree` builds a nested folders/files structure; `DocumentTree` builds a flat list with per-type icons. Both skip entries whose basename starts with `_`, and accept ignore lists. Reachable directly, or through `getRedactorImageTree()` / `getRedactorDocumentTree()`.
 
 ```php
@@ -156,24 +160,14 @@ $images = (new ImageTree())
   ->setIgnoreFiles(['share.jpg'])
   ->getTree();
 // ['folders' => [['label','path','files' => [...]], ...], 'files' => [['url','id','title','ext'], ...]]
+// `path` is the absolute server path of the folder: do not send the tree to a browser as is
 
 $documents = (new DocumentTree())
   ->setBasePath($publicPath . 'media/')
   ->setBaseUrl('../media/')
   ->getTree();
-// [['id','title','text','icon','url','ext'], ...]
+// [['id','title','text','icon','url','ext'], ...] — icon: doc, xls, ppt, pdf or ''
 ```
-
-## Upgrading from 2.x
-
-- **Uploads are checked on the stored extension and the bytes.** The browser's mime type no longer lets a file in: list every extension you accept in `extsImage` / `extsDocument` (add `jfif` if your users drop those), and expect the new `MEDIAMANAGER_ERROR_UPLOAD_EXTENSION` key (`%ext%`, `%mime%`) in your translations.
-- **`isProtected(string $folder, string $fileName)`** takes the folder, like `protectImage()`; the one-argument form is gone.
-- **Backups moved** from `<protectPath>/<name>` to `<protectPath>/<relative path>`: run `vendor/bin/migrate-protect` once per library (see *Watermarking*). Until then `unprotectImage()` answers `MEDIAMANAGER_ERROR_PROTECT_ORIGINAL_NOT_FOUND` for the old slots and `protectImage()` would back the watermarked file up as if it were pristine.
-- `decodePath()` keeps a `+` as a plus (`rawurldecode`); `renameFolder()` refuses a name holding `/`, `\` or `[-]`; `isSystemFolder()` ignores case; a missing root folder makes `getFilesystem()` / `getStats()` answer empty results carrying `MEDIAMANAGER_ERROR_ROOT_NOT_FOUND` instead of throwing (`getFilesystem()` now always has an `errors` key).
-
-## Upgrading from 1.x
-
-`JDZ\MediaManager\Upload` is gone — its work is done by `MediaManager::upload()`, which takes an explicit target folder, enforces library quotas and returns an `UploadResult` instead of throwing. `Tree/` is unchanged.
 
 ## Tests
 
@@ -183,11 +177,7 @@ composer test
 
 ## Changelog
 
-- **3.0.1** - **Security**: a folder path holding `://` escaped the root on symfony/filesystem 7.4.22 and earlier (CVE-2026-135803): `PathResolver` refuses a colon in a folder path and any `..` left after canonicalisation, and symfony/filesystem is required at `^7.4.23`; a NUL byte in a folder or file name is refused (PHP 8.6 file functions throw on it).
-- **3.0.0** - Uploads are accepted on the stored extension (`exts*` lists) and the mime `finfo` reads off the bytes, never on the announced mime (new `MEDIAMANAGER_ERROR_UPLOAD_EXTENSION`; `jfif` stored as `jpg`); protect backups are filed under the file's relative path, follow renames, moves and deletes, `isProtected(folder, file)`, `bin/migrate-protect` for the 2.x flat slots; `decodePath()` keeps `+`; `renameFolder()` refuses separators; the system-folder guard ignores case; a missing root answers `MEDIAMANAGER_ERROR_ROOT_NOT_FOUND` instead of throwing.
-- **2.0.1** - A system folder spelled `photos/../pages` or `./pages` could be renamed, moved or deleted: the guard judges where the path lands.
-- **2.0.0** - `Upload` replaced by `MediaManager::upload()` (explicit target folder, library quotas, `UploadResult`); the manager layer.
-- **1.0.0** - Initial release, from Callisto.
+See [CHANGELOG.md](CHANGELOG.md); [UPGRADE.md](UPGRADE.md) lists what each major changed and what 4.0.0 changes.
 
 ## License
 
