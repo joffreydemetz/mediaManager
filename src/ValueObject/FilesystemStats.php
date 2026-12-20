@@ -21,6 +21,7 @@ namespace JDZ\MediaManager\ValueObject;
  */
 final class FilesystemStats
 {
+  /** Prefer measure(), which rules on the quotas. */
   public function __construct(
     public readonly int $numFiles,
     public readonly int $weightFiles,

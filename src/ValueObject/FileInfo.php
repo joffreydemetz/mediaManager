@@ -21,6 +21,7 @@ namespace JDZ\MediaManager\ValueObject;
  */
 final class FileInfo
 {
+  /** Sizes in bytes, dates as Unix timestamps, dimensions for images only. */
   public function __construct(
     public readonly string $name,
     public readonly string $namenoext,
@@ -43,6 +44,7 @@ final class FileInfo
     return ('' === $this->folder ? '' : $this->folder . '/') . $this->name;
   }
 
+  /** @return array<string, mixed>  the properties as an array */
   public function toArray(): array
   {
     return [

@@ -30,6 +30,7 @@ final class ImageProtector
 {
   private const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif'];
 
+  /** Backups go to the protect folder of the config; the watermark is its watermarkPath. */
   public function __construct(private readonly MediaConfig $config) {}
 
   /**
@@ -79,6 +80,12 @@ final class ImageProtector
     return OperationResult::ok('MEDIAMANAGER_SUCCESS_PROTECT', [], ['updated' => $updated]);
   }
 
+  /**
+   * Put the backed-up original back over the file and drop the backup.
+   *
+   * @param string $absMediaFile  the library file, already jailed
+   * @param string $relPath       its library-relative path (the backup slot)
+   */
   public function unprotect(string $absMediaFile, string $relPath): OperationResult
   {
     if (false === @\file_exists($absMediaFile)) {
@@ -173,9 +180,10 @@ final class ImageProtector
       return null;
     }
 
-    $absolute = Path::canonicalize($this->config->protectPath . '/' . $relPath);
+    $root = $this->protectRoot();
+    $absolute = Path::canonicalize($root . '/' . $relPath);
 
-    if (false === Path::isBasePath($this->config->protectPath, $absolute) || $absolute === $this->config->protectPath) {
+    if (false === Path::isBasePath($root, $absolute) || $absolute === $root) {
       return null;
     }
 
@@ -188,16 +196,26 @@ final class ImageProtector
    */
   private function pruneEmptyParents(string $backupPath): void
   {
-    $dir = \dirname($backupPath);
+    $root = $this->protectRoot();
+    $dir = Path::canonicalize(\dirname($backupPath));
 
-    while ($dir !== $this->config->protectPath && Path::isBasePath($this->config->protectPath, $dir)) {
+    while ($dir !== $root && Path::isBasePath($root, $dir)) {
       if (false === @\is_dir($dir) || [] !== \array_diff((array)@\scandir($dir), ['.', '..'])) {
         return;
       }
 
       @\rmdir($dir);
-      $dir = \dirname($dir);
+      $dir = Path::canonicalize(\dirname($dir));
     }
+  }
+
+  /**
+   * The protect folder, canonical and without its trailing slash: a MediaConfig
+   * built without fromArray() may keep one, and the prune loop stops on equality.
+   */
+  private function protectRoot(): string
+  {
+    return \rtrim(Path::canonicalize($this->config->protectPath), '/');
   }
 
   private function isImage(string $path): bool
@@ -216,7 +234,7 @@ final class ImageProtector
 
     $watermark = $imagine->open($watermarkPath);
     $image = $imagine->open($sourcePath);
-    $image = $image->applyMask($image->mask(), 100);
+    $image = $image->applyMask($image->mask());
 
     $size = $image->getSize();
     $wSize = $watermark->getSize();

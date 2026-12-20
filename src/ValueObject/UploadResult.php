@@ -36,11 +36,13 @@ final class UploadResult
     return new static(true, '', [], $originalName, $id, $filename, $folder);
   }
 
+  /** A refused upload: a MEDIAMANAGER_ERROR_* translation key, its params, the client file name. */
   public static function fail(string $key, array $params = [], string $originalName = ''): static
   {
     return new static(false, $key, $params, $originalName);
   }
 
+  /** Whether the file was stored. */
   public function isSuccess(): bool
   {
     return $this->success;
@@ -54,6 +56,7 @@ final class UploadResult
     return ('' === $this->folder ? '' : $this->folder . '/') . $this->filename;
   }
 
+  /** @return array<string, mixed>  the result as an array */
   public function toArray(): array
   {
     return [

@@ -28,16 +28,19 @@ final class OperationResult
     public readonly array $data = [],
   ) {}
 
+  /** A success: a translation key, its params, and the payload (folder, file, parent...). */
   public static function ok(string $key = '', array $params = [], array $data = []): static
   {
     return new static(true, $key, $params, $data);
   }
 
+  /** A failure: a MEDIAMANAGER_ERROR_* translation key and its params. */
   public static function fail(string $key, array $params = [], array $data = []): static
   {
     return new static(false, $key, $params, $data);
   }
 
+  /** Whether the operation succeeded. */
   public function isSuccess(): bool
   {
     return $this->success;
@@ -51,6 +54,7 @@ final class OperationResult
     return $this->data[$key] ?? $default;
   }
 
+  /** @return array<string, mixed>  the result as an array */
   public function toArray(): array
   {
     return [

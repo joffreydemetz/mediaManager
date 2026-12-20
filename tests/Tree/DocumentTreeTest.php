@@ -48,8 +48,8 @@ class DocumentTreeTest extends TestCase
     return [
       'pdf' => ['report.pdf', 'pdf'],
       'spreadsheet' => ['data.xlsx', 'xls'],
-      // presentations share the spreadsheet icon
-      'presentation' => ['slides.pptx', 'xls'],
+      // 3.1.0: their own icon (they had the spreadsheet one)
+      'presentation' => ['slides.pptx', 'ppt'],
       'word processing' => ['letter.docx', 'doc'],
       'anything else' => ['readme.txt', ''],
     ];

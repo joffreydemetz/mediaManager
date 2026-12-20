@@ -23,6 +23,13 @@ use Symfony\Component\Filesystem\Path;
  */
 final class MediaConfig
 {
+  /**
+   * Paths as given: fromArray() canonicalises them, this constructor does not.
+   *
+   * @param string[]  $systemFolders  folders that may not be renamed, moved or deleted
+   * @param int       $maxWeightFiles  library quota in Mo, 0 = none
+   * @param int       $maxNumFiles     library quota in files, 0 = none
+   */
   public function __construct(
     public readonly string $rootPath,
     public readonly array $systemFolders = [],
@@ -96,11 +103,13 @@ final class MediaConfig
     return self::accepted($this->authMimes(), $this->authExts());
   }
 
+  /** Dropzone `acceptedFiles` for images: mimes then dotted extensions. */
   public function imageAcceptedFiles(): array
   {
     return self::accepted($this->mimesImage, $this->extsImage);
   }
 
+  /** Dropzone `acceptedFiles` for documents: mimes then dotted extensions. */
   public function documentAcceptedFiles(): array
   {
     return self::accepted($this->mimesDocument, $this->extsDocument);
@@ -123,6 +132,7 @@ final class MediaConfig
     return false;
   }
 
+  /** @return array<string, mixed>  the properties as an array */
   public function toArray(): array
   {
     return [

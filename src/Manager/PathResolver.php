@@ -32,11 +32,13 @@ final class PathResolver
 {
   private string $rootPath;
 
+  /** The library root, canonicalised, without its trailing slash. */
   public function __construct(string $rootPath)
   {
     $this->rootPath = \rtrim(Path::canonicalize($rootPath), '/');
   }
 
+  /** The library root, canonical, without its trailing slash. */
   public function getRootPath(): string
   {
     return $this->rootPath;

@@ -22,6 +22,7 @@ final class ImageMetadata
   public const PORTRAIT = 'portrait';
   public const SQUARE = 'square';
 
+  /** Prefer forImage() / forOther(). */
   public function __construct(
     public readonly string $path,
     public readonly string $fullPath,
@@ -33,6 +34,7 @@ final class ImageMetadata
     public readonly string $orientation = '',
   ) {}
 
+  /** An image: its dimensions, ratio (one decimal) and orientation. */
   public static function forImage(string $path, string $fullPath, string $mime, int $width, int $height): static
   {
     if ($width > $height) {
@@ -55,11 +57,13 @@ final class ImageMetadata
     );
   }
 
+  /** Any other file: path and mime only. */
   public static function forOther(string $path, string $fullPath, string $mime): static
   {
     return new static($path, $fullPath, $mime, false);
   }
 
+  /** @return array<string, mixed>  the properties as an array */
   public function toArray(): array
   {
     $data = [

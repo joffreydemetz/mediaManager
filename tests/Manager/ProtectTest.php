@@ -53,6 +53,24 @@ class ProtectTest extends TestCase
     $this->assertFileDoesNotExist($this->protectPath('photos/a.jpg'));
   }
 
+  /** 3.1.0: a protectPath with a trailing slash (built without fromArray()) kept emptying up to the protect folder itself */
+  public function testTheProtectFolderOutlivesItsLastBackup(): void
+  {
+    $manager = new \JDZ\MediaManager\Manager\MediaManager(new \JDZ\MediaManager\ValueObject\MediaConfig(
+      rootPath: $this->rootPath(),
+      extsImage: ['png', 'jpg'],
+      mimesImage: ['image/png', 'image/jpeg'],
+      protectPath: $this->protectDir . '/',
+      watermarkPath: $this->watermarkPath,
+    ));
+
+    $this->assertTrue($manager->protectImage('photos/sub', 'deep.jpg')->isSuccess());
+    $this->assertTrue($manager->unprotectImage('photos/sub', 'deep.jpg')->isSuccess());
+
+    $this->assertDirectoryDoesNotExist($this->protectDir . '/photos');
+    $this->assertDirectoryExists($this->protectDir);
+  }
+
   public function testIsProtectedTracksTheBackup(): void
   {
     $manager = $this->manager();

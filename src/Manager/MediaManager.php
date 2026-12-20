@@ -36,6 +36,9 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 final class MediaManager
 {
+  /** What trim() removes from a submitted name: PHP 8.6's default set, the form feed included, on every version. */
+  private const TRIM = " \n\r\t\v\0\f";
+
   /** Never listed, whatever the folder */
   private const NOISE_FILES = ['.DS_Store', 'Thumbs.db'];
 
@@ -44,16 +47,19 @@ final class MediaManager
   private ?ImageProtector $protector = null;
   private ?FilesystemStats $stats = null;
 
+  /** A manager of the library the config describes. */
   public function __construct(private readonly MediaConfig $config)
   {
     $this->paths = new PathResolver($config->rootPath);
   }
 
+  /** The configuration the manager drives. */
   public function config(): MediaConfig
   {
     return $this->config;
   }
 
+  /** The path resolver every request-derived path goes through. */
   public function paths(): PathResolver
   {
     return $this->paths;
@@ -61,16 +67,19 @@ final class MediaManager
 
   // ---------------------------------------------------------------- codec --
 
+  /** Wire form to library form: `photos[-]2024` -> `photos/2024` (see PathResolver::decode()). */
   public function decodePath(string $wire): string
   {
     return $this->paths->decode($wire);
   }
 
+  /** Library form to wire form: `photos/2024` -> `photos[-]2024`. */
   public function encodePath(string $path): string
   {
     return $this->paths->encode($path);
   }
 
+  /** Whether a folder is listed in systemFolders (case-insensitive): it may not be renamed, moved or deleted. */
   public function isSystemFolder(string $folder): bool
   {
     return $this->config->isSystemFolder($folder);
@@ -233,6 +242,11 @@ final class MediaManager
     return $list;
   }
 
+  /**
+   * The Redactor image picker tree (see {@see ImageTree}).
+   *
+   * @deprecated since 3.1.0, removed in 4.0.0: no consumer left; use getTree() / getSelectorList()
+   */
   public function getRedactorImageTree(string $baseUrl, array $ignoreFolders = [], array $ignoreFiles = []): array
   {
     return (new ImageTree())
@@ -243,6 +257,11 @@ final class MediaManager
       ->getTree();
   }
 
+  /**
+   * The Redactor document picker list (see {@see DocumentTree}).
+   *
+   * @deprecated since 3.1.0, removed in 4.0.0: no consumer left; use getTree() / getSelectorList()
+   */
   public function getRedactorDocumentTree(string $baseUrl, array $ignoreFolders = [], array $ignoreFiles = []): array
   {
     return (new DocumentTree())
@@ -255,6 +274,11 @@ final class MediaManager
 
   // ------------------------------------------------------- infos & counts --
 
+  /**
+   * Name, path and recursive counts of a folder.
+   *
+   * @return FolderInfo|null  null when the path is refused or is not a folder
+   */
   public function getFolderInfos(string $folder): ?FolderInfo
   {
     $folder = \trim($folder, '/');
@@ -285,6 +309,11 @@ final class MediaManager
     );
   }
 
+  /**
+   * Raw facts about a file (size, dates, image dimensions).
+   *
+   * @return FileInfo|null  null when the path is refused or is not a file
+   */
   public function getFileInfos(string $folder, string $fileName): ?FileInfo
   {
     $path = $this->paths->filePath($folder, $fileName);
@@ -384,6 +413,7 @@ final class MediaManager
     return $this->stats;
   }
 
+  /** Forget the cached library counters: the next getStats() measures again. */
   public function refreshStats(): void
   {
     $this->stats = null;
@@ -416,12 +446,23 @@ final class MediaManager
 
   // ------------------------------------------------------- folder actions --
 
+  /**
+   * Create a folder in a parent folder ('' for the root).
+   *
+   * The name is one segment: a /, \, [-], . or .. is refused (3.1.0; a slash used to create the nested folders).
+   * Success: MEDIAMANAGER_SUCCESS_DIRCREATE, `folder` = the new folder's library path.
+   */
   public function createFolder(string $parentFolder, string $name): OperationResult
   {
-    $name = \trim($name);
+    $name = \trim($name, self::TRIM);
 
     if ('' === $name) {
       return OperationResult::fail('MEDIAMANAGER_ERROR_ENTER_FOLDER_NAME');
+    }
+
+    // one segment, as in renameFolder() : a slash would create nested folders
+    if (false === $this->isBareFolderName($name)) {
+      return OperationResult::fail('MEDIAMANAGER_ERROR_INVALID_PATH');
     }
 
     $parentFolder = \trim($parentFolder, '/');
@@ -445,6 +486,12 @@ final class MediaManager
     return OperationResult::ok('MEDIAMANAGER_SUCCESS_DIRCREATE', [], ['folder' => $this->paths->relative($path)]);
   }
 
+  /**
+   * Rename a folder in place; root and system folders refused.
+   *
+   * @param string $newName  one segment, in wire form or not
+   * Success: MEDIAMANAGER_SUCCESS_DIRRENAME, `folder` = the new library path.
+   */
   public function renameFolder(string $folder, string $newName): OperationResult
   {
     $folder = \trim($folder, '/');
@@ -453,7 +500,7 @@ final class MediaManager
       return $guard;
     }
 
-    $newName = \trim(\rawurldecode($newName));
+    $newName = \trim(\rawurldecode($newName), self::TRIM);
 
     if ('' === $newName) {
       return OperationResult::fail('MEDIAMANAGER_ERROR_ENTER_FOLDER_NEW_NAME');
@@ -500,6 +547,11 @@ final class MediaManager
     return OperationResult::ok('MEDIAMANAGER_SUCCESS_DIRRENAME', [], ['folder' => $newFolder]);
   }
 
+  /**
+   * Move a folder under another one ('' for the root), its backups with it; root and system folders refused.
+   *
+   * Success: MEDIAMANAGER_SUCCESS_DIRMOVE, `folder` = the new library path.
+   */
   public function moveFolder(string $folder, string $newParentFolder): OperationResult
   {
     $folder = \trim($folder, '/');
@@ -554,6 +606,11 @@ final class MediaManager
     return OperationResult::ok('MEDIAMANAGER_SUCCESS_DIRMOVE', [], ['folder' => $newFolder]);
   }
 
+  /**
+   * Delete an empty folder; root and system folders refused.
+   *
+   * Success: MEDIAMANAGER_SUCCESS_DIRDELETE, `parent` = the parent's library path.
+   */
   public function deleteFolder(string $folder): OperationResult
   {
     $folder = \trim($folder, '/');
@@ -596,13 +653,19 @@ final class MediaManager
 
   // --------------------------------------------------------- file actions --
 
+  /**
+   * Rename a file, its extension kept, its backup with it.
+   *
+   * @param string $newBaseName  the new name without extension
+   * Success: MEDIAMANAGER_SUCCESS_FILRENAME, `file` = the new file name.
+   */
   public function renameFile(string $folder, string $fileName, string $newBaseName): OperationResult
   {
     if ('' === $fileName) {
       return OperationResult::fail('MEDIAMANAGER_ERROR_NO_FILE_SPECIFIED');
     }
 
-    $newBaseName = \trim($newBaseName);
+    $newBaseName = \trim($newBaseName, self::TRIM);
 
     if ('' === $newBaseName) {
       return OperationResult::fail('MEDIAMANAGER_ERROR_ENTER_FILE_NEW_NAME');
@@ -646,6 +709,11 @@ final class MediaManager
     return OperationResult::ok('MEDIAMANAGER_SUCCESS_FILRENAME', [], ['file' => $newFileName]);
   }
 
+  /**
+   * Move a file to another folder, its backup with it.
+   *
+   * Success: MEDIAMANAGER_SUCCESS_FILMOVE, `folder` and `file`.
+   */
   public function moveFile(string $folder, string $fileName, string $newFolder): OperationResult
   {
     if ('' === $fileName) {
@@ -690,6 +758,11 @@ final class MediaManager
     return OperationResult::ok('MEDIAMANAGER_SUCCESS_FILMOVE', [], ['folder' => $newFolder, 'file' => $fileName]);
   }
 
+  /**
+   * Delete a file and its backup.
+   *
+   * Success: MEDIAMANAGER_SUCCESS_FILDELETE, params `%filename%`.
+   */
   public function deleteFile(string $folder, string $fileName): OperationResult
   {
     if ('' === $fileName) {
@@ -739,6 +812,11 @@ final class MediaManager
 
   // -------------------------------------------------------------- uploads --
 
+  /**
+   * Check and store an uploaded file in a folder (wire form or not): quotas, extension, byte mime, size; an image is fitted within maxPictureLongSide.
+   *
+   * The file name is cleaned (see Uploader); a client name holding a NUL byte is refused (3.1.0).
+   */
   public function upload(UploadedFile $file, string $folder, bool $overwrite = false): UploadResult
   {
     $stats = $this->getStats();
@@ -783,6 +861,7 @@ final class MediaManager
     return $this->protector()->protect($path, $this->paths->relative($path));
   }
 
+  /** Put the backed-up original back over the file (see ImageProtector::unprotect()). */
   public function unprotectImage(string $folder, string $fileName): OperationResult
   {
     $path = $this->paths->filePath($folder, $fileName);
@@ -794,6 +873,7 @@ final class MediaManager
     return $this->protector()->unprotect($path, $this->paths->relative($path));
   }
 
+  /** Whether the file has a backup, i.e. carries the watermark. */
   public function isProtected(string $folder, string $fileName): bool
   {
     $path = $this->paths->filePath($folder, $fileName);

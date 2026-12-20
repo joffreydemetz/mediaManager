@@ -12,7 +12,9 @@ namespace JDZ\MediaManager\Tree;
 use Symfony\Component\Finder\Finder;
 
 /**
- * Document Tree
+ * Document Tree: a flat list of the documents of the library, for the Redactor picker.
+ *
+ * @deprecated since 3.1.0, removed in 4.0.0: no consumer left
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
@@ -20,6 +22,7 @@ class DocumentTree extends Tree
 {
   protected string $filter = 'document';
 
+  /** @return array<array{id: string, title: string, text: string, icon: string, url: string, ext: string}> */
   public function getTree(): array
   {
     $tree = [];
@@ -29,6 +32,10 @@ class DocumentTree extends Tree
     return $tree;
   }
 
+  /**
+   * @param array<mixed>  $tree  The list, filled in place.
+   * @return bool  Whether the list holds an entry.
+   */
   protected function tree(array &$tree, string $path)
   {
     $path = $this->normalizePath($path);
@@ -84,7 +91,7 @@ class DocumentTree extends Tree
           case 'ppt':
           case 'pptx':
           case 'odp':
-            $icon = 'xls';
+            $icon = 'ppt';
             break;
 
           case 'pdf':
@@ -107,6 +114,7 @@ class DocumentTree extends Tree
       }
     }
 
-    return !empty($tree['folders']);
+    // the list is flat (it never had a `folders` key): whether it holds an entry
+    return [] !== $tree;
   }
 }

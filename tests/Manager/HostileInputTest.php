@@ -67,6 +67,18 @@ class HostileInputTest extends TestCase
     $this->assertDirectoryExists($this->rootPath('photos/sub'));
   }
 
+  /** 3.1.0: refused (SplFileInfo threw a ValueError on every PHP version) */
+  public function testAnUploadWithANulInItsClientNameIsRefused(): void
+  {
+    $file = $this->uploadedPng('ok.png');
+    $file = new \Symfony\Component\HttpFoundation\File\UploadedFile($file->getPathname(), "evil\0.png", 'image/png', null, true);
+
+    $result = $this->manager()->upload($file, 'photos');
+
+    $this->assertFalse($result->success);
+    $this->assertSame('MEDIAMANAGER_ERROR_INVALID_PATH', $result->key);
+  }
+
   public function testAnUploadIntoANulFolderIsRefused(): void
   {
     $result = $this->manager()->upload($this->uploadedPng('ok.png'), "a\0b");

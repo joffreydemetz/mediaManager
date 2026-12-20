@@ -104,6 +104,45 @@ class FolderOpsTest extends TestCase
     $this->assertDirectoryDoesNotExist($this->baseDir . '/evil');
   }
 
+  public static function nameWithASeparatorProvider(): array
+  {
+    return [
+      'slash' => ['a/b'],
+      'backslash' => ['a\\b'],
+      'wire separator' => ['a[-]b'],
+      'dot dot' => ['..'],
+    ];
+  }
+
+  /** 3.1.0: one segment, like renameFolder() (a slash used to create the nested folders) */
+  #[DataProvider('nameWithASeparatorProvider')]
+  public function testCreateRefusesANameHoldingASeparator(string $name): void
+  {
+    $result = $this->manager()->createFolder('photos', $name);
+
+    $this->assertFalse($result->isSuccess());
+    $this->assertSame('MEDIAMANAGER_ERROR_INVALID_PATH', $result->key);
+    $this->assertDirectoryDoesNotExist($this->rootPath('photos/a'));
+  }
+
+  /** 3.1.0: on every PHP version (8.6 trim() does it, 8.2–8.5 did not) */
+  public function testCreateTrimsAFormFeed(): void
+  {
+    $result = $this->manager()->createFolder('', "\fnouveau\f");
+
+    $this->assertTrue($result->isSuccess());
+    $this->assertSame('nouveau', $result->get('folder'));
+  }
+
+  /** 3.1.0: on every PHP version */
+  public function testRenameTrimsAFormFeed(): void
+  {
+    $result = $this->manager()->renameFolder('empty', "\fvide\f");
+
+    $this->assertTrue($result->isSuccess());
+    $this->assertDirectoryExists($this->rootPath('vide'));
+  }
+
   public function testCreateUnderAFileFails(): void
   {
     $result = $this->manager()->createFolder('logo.png', 'inside');

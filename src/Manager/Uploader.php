@@ -73,6 +73,7 @@ final class Uploader
     'webm' => ['video/webm'],
   ];
 
+  /** Upload checks drawn from the config (extensions, mimes, weights, long side). */
   public function __construct(private readonly MediaConfig $config) {}
 
   /**
@@ -82,6 +83,12 @@ final class Uploader
   public function upload(UploadedFile $file, string $absDir, string $relFolder, bool $overwrite = false): UploadResult
   {
     $originalName = $file->getClientOriginalName();
+
+    // SplFileInfo throws a ValueError on a NUL byte, on every PHP version
+    if (\str_contains($originalName, "\0")) {
+      return UploadResult::fail('MEDIAMANAGER_ERROR_INVALID_PATH', [], $originalName);
+    }
+
     $size = (int)$file->getSize();
 
     if ($this->config->maxWeight() * 1000000 < $size) {
@@ -278,7 +285,11 @@ final class Uploader
 
     try {
       $imagine = new \Imagine\Gd\Imagine();
-      $imagine->setMetadataReader(new \Imagine\Image\Metadata\ExifMetadataReader());
+      // without ext-exif the EXIF reader throws, and the resize was skipped with it:
+      // resize anyway, the photo is just not turned upright
+      $imagine->setMetadataReader(\Imagine\Image\Metadata\ExifMetadataReader::isSupported()
+        ? new \Imagine\Image\Metadata\ExifMetadataReader()
+        : new \Imagine\Image\Metadata\DefaultMetadataReader());
 
       $img = $imagine->open($imagePath);
       $img->resize(new \Imagine\Image\Box($newWidth, $newHeight));
