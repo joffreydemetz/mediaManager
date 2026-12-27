@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\MediaManager\Tests\Manager;
 
 use JDZ\MediaManager\Manager\ImageProtector;
@@ -145,27 +147,27 @@ class ProtectTest extends TestCase
                 static fn(self $test) => $test->manager(['protectPath' => ''])->protectImage('photos', 'a.jpg'),
                 'MEDIAMANAGER_ERROR_OPERATION_FAILED',
                 ['%error%' => 'Protect folder not configured'],
-        ],
+            ],
             'unprotect a missing file' => [
                 static fn(self $test) => $test->manager()->unprotectImage('photos', 'nope.jpg'),
                 'MEDIAMANAGER_ERROR_SOURCE_FILE_NOT_FOUND',
                 [],
-        ],
+            ],
             'unprotect a non-image' => [
                 static fn(self $test) => $test->manager()->unprotectImage('photos', 'notes.pdf'),
                 'MEDIAMANAGER_ERROR_NOT_AN_IMAGE',
                 [],
-        ],
+            ],
             'unprotect through traversal' => [
                 static fn(self $test) => $test->manager()->unprotectImage('photos', '../logo.png'),
                 'MEDIAMANAGER_ERROR_INVALID_PATH',
                 [],
-        ],
+            ],
             'unprotect without a backup' => [
                 static fn(self $test) => $test->manager()->unprotectImage('photos', 'a.jpg'),
                 'MEDIAMANAGER_ERROR_PROTECT_ORIGINAL_NOT_FOUND',
                 [],
-        ],
+            ],
             'unprotect from an unreadable backup' => [
                 static function (self $test) {
                     // a folder where the backup file should be
@@ -175,7 +177,7 @@ class ProtectTest extends TestCase
                 },
                 'MEDIAMANAGER_ERROR_OPERATION_FAILED',
                 ['%error%' => 'Failed to copy "{base}/protect/photos/a.jpg" because file does not exist.'],
-        ],
+            ],
         ];
     }
 

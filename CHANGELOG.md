@@ -1,5 +1,23 @@
 # Changelog
 
+## 4.0.0 — 2026-12-27
+
+PHP >= 8.5, tested on 8.5 and 8.6, with Symfony 7.4 and 8. The 3.1 line stays open for fixes on PHP 8.2 to
+8.4. How to move: [UPGRADE.md](UPGRADE.md).
+
+- **Kept**: the `Tree` classes, `getRedactorImageTree()` and `getRedactorDocumentTree()`. 3.1.0 announced
+  their removal, but the pickers of two sites are built on them. They are no longer deprecated.
+- **Security**: the folders of `ImageTree` carry their `path` from the library root. It was the absolute path
+  on the server, which the picker sent to the browser.
+- **Fixed**: `ImageTree` lists `PHOTO.JPG`; an extension in capitals was taken for a document, by
+  `DocumentTree` too.
+- **Changed**: the value objects are `readonly` classes, the setters of the trees declare `: static`, and the
+  unused `Tree::$tree` is gone.
+- Symfony 8 is accepted: http-foundation from 8.2.2, filesystem from 8.1.11 (earlier releases have security
+  advisories).
+- `imagine/imagine` from 1.6: earlier releases call what PHP 8.5 deprecates.
+- `declare(strict_types=1)` in every file; PHPUnit 13.
+
 ## 3.1.0 — 2026-12-20
 
 PHP 8.2 to 8.6 compatibility; still `php >=8.2`. Read [UPGRADE.md](UPGRADE.md) for what 4.0.0 changes.

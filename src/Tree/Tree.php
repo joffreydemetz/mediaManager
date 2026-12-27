@@ -7,14 +7,14 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace JDZ\MediaManager\Tree;
 
 use Symfony\Component\Filesystem\Path;
 
 /**
- * The base of the Redactor-era picker trees (ImageTree, DocumentTree).
- *
- * @deprecated since 3.1.0, removed in 4.0.0: no consumer left; use MediaManager::getTree() / getSelectorList()
+ * The base of the editor's picker trees (ImageTree, DocumentTree).
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
@@ -23,16 +23,17 @@ abstract class Tree
     protected string $basePath;
     protected string $baseUrl;
     protected string $filter;
-    protected array $tree;
+
+    /** @var array<string> */
     protected array $ignoreFolders = [];
+
+    /** @var array<string> */
     protected array $ignoreFiles = [];
 
     /**
      * The library root the tree walks.
-     *
-     * @return $this
      */
-    public function setBasePath(string $basePath)
+    public function setBasePath(string $basePath): static
     {
         $this->basePath = $this->normalizePath($basePath);
         return $this;
@@ -40,10 +41,8 @@ abstract class Tree
 
     /**
      * The URL prefix of the files.
-     *
-     * @return $this
      */
-    public function setBaseUrl(string $baseUrl)
+    public function setBaseUrl(string $baseUrl): static
     {
         $this->baseUrl = $baseUrl;
         return $this;
@@ -51,10 +50,8 @@ abstract class Tree
 
     /**
      * image or document.
-     *
-     * @return $this
      */
-    public function setFilter(string $filter)
+    public function setFilter(string $filter): static
     {
         $this->filter = $filter;
         return $this;
@@ -63,9 +60,9 @@ abstract class Tree
     /**
      * Folder names left out.
      *
-     * @return $this
+     * @param array<string> $ignoreFolders
      */
-    public function setIgnoreFolders(array $ignoreFolders)
+    public function setIgnoreFolders(array $ignoreFolders): static
     {
         $this->ignoreFolders = $ignoreFolders;
         return $this;
@@ -74,9 +71,9 @@ abstract class Tree
     /**
      * File names left out.
      *
-     * @return $this
+     * @param array<string> $ignoreFiles
      */
-    public function setIgnoreFiles(array $ignoreFiles)
+    public function setIgnoreFiles(array $ignoreFiles): static
     {
         $this->ignoreFiles = $ignoreFiles;
         return $this;
@@ -88,34 +85,29 @@ abstract class Tree
         return Path::normalize($path);
     }
 
-    /** Whether an extension belongs to the filter (image or document). */
-    protected function checkFileType($ext): bool
+    /** Whether an extension, in any case, belongs to the filter: image, or document for anything else. */
+    protected function checkFileType(string $ext): bool
     {
-        switch ($ext) {
-            case 'png':
-            case 'jpg':
-            case 'jpeg':
-            case 'gif':
-            case 'bmp':
-                $type = 'image';
-                break;
-
-            default:
-                $type = 'document';
-                break;
-        }
+        $type = match (strtolower($ext)) {
+            'png', 'jpg', 'jpeg', 'gif', 'bmp' => 'image',
+            default => 'document',
+        };
 
         return $this->filter === $type;
     }
 
-    /** The tree from the base path. */
+    /**
+     * The tree from the base path.
+     *
+     * @return array<mixed>
+     */
     abstract public function getTree(): array;
 
     /**
      * Fill a tree level from a folder.
      *
      * @param array<mixed>  $tree
-     * @return bool
+     * @return bool  Whether it holds something.
      */
-    abstract protected function tree(array &$tree, string $path);
+    abstract protected function tree(array &$tree, string $path): bool;
 }

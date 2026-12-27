@@ -19,25 +19,39 @@ namespace JDZ\MediaManager\ValueObject;
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
-final class OperationResult
+final readonly class OperationResult
 {
+    /**
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $data
+     */
     private function __construct(
-        public readonly bool $success,
-        public readonly string $key = '',
-        public readonly array $params = [],
-        public readonly array $data = [],
+        public bool $success,
+        public string $key = '',
+        public array $params = [],
+        public array $data = [],
     ) {}
 
-    /** A success: a translation key, its params, and the payload (folder, file, parent...). */
-    public static function ok(string $key = '', array $params = [], array $data = []): static
+    /**
+     * A success: a translation key, its params, and the payload (folder, file, parent...).
+     *
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $data
+     */
+    public static function ok(string $key = '', array $params = [], array $data = []): self
     {
-        return new static(true, $key, $params, $data);
+        return new self(true, $key, $params, $data);
     }
 
-    /** A failure: a MEDIAMANAGER_ERROR_* translation key and its params. */
-    public static function fail(string $key, array $params = [], array $data = []): static
+    /**
+     * A failure: a MEDIAMANAGER_ERROR_* translation key and its params.
+     *
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $data
+     */
+    public static function fail(string $key, array $params = [], array $data = []): self
     {
-        return new static(false, $key, $params, $data);
+        return new self(false, $key, $params, $data);
     }
 
     /** Whether the operation succeeded. */

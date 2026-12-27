@@ -21,29 +21,33 @@ use Symfony\Component\Filesystem\Path;
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
-final class MediaConfig
+final readonly class MediaConfig
 {
     /**
      * Paths as given: fromArray() canonicalises them, this constructor does not.
      *
      * @param string[]  $systemFolders  folders that may not be renamed, moved or deleted
+     * @param string[]  $extsImage
+     * @param string[]  $extsDocument
+     * @param string[]  $mimesImage
+     * @param string[]  $mimesDocument
      * @param int       $maxWeightFiles  library quota in Mo, 0 = none
      * @param int       $maxNumFiles     library quota in files, 0 = none
      */
     public function __construct(
-        public readonly string $rootPath,
-        public readonly array $systemFolders = [],
-        public readonly array $extsImage = [],
-        public readonly array $extsDocument = [],
-        public readonly array $mimesImage = [],
-        public readonly array $mimesDocument = [],
-        public readonly int $maxWeightImage = 2,
-        public readonly int $maxWeightDocument = 5,
-        public readonly int $maxWeightFiles = 0,
-        public readonly int $maxNumFiles = 0,
-        public readonly int $maxPictureLongSide = 1800,
-        public readonly string $protectPath = '',
-        public readonly string $watermarkPath = '',
+        public string $rootPath,
+        public array $systemFolders = [],
+        public array $extsImage = [],
+        public array $extsDocument = [],
+        public array $mimesImage = [],
+        public array $mimesDocument = [],
+        public int $maxWeightImage = 2,
+        public int $maxWeightDocument = 5,
+        public int $maxWeightFiles = 0,
+        public int $maxNumFiles = 0,
+        public int $maxPictureLongSide = 1800,
+        public string $protectPath = '',
+        public string $watermarkPath = '',
     ) {}
 
     /**
@@ -51,10 +55,12 @@ final class MediaConfig
      *
      * Accepts the key names as they appear in a Callisto `components.medias.*`
      * config block, so a consumer can hand its raw config over untouched.
+     *
+     * @param array<string, mixed> $data
      */
-    public static function fromArray(array $data): static
+    public static function fromArray(array $data): self
     {
-        return new static(
+        return new self(
             rootPath: self::cleanPath((string) ($data['rootPath'] ?? '')),
             systemFolders: \array_values((array) ($data['systemFolders'] ?? [])),
             extsImage: (array) ($data['extsImage'] ?? []),
@@ -73,6 +79,8 @@ final class MediaConfig
 
     /**
      * Every authorized mime type, documents first.
+     *
+     * @return string[]
      */
     public function authMimes(): array
     {
@@ -81,6 +89,8 @@ final class MediaConfig
 
     /**
      * Every authorized extension, documents first.
+     *
+     * @return string[]
      */
     public function authExts(): array
     {
@@ -97,19 +107,29 @@ final class MediaConfig
 
     /**
      * Dropzone `acceptedFiles` list : mimes then dotted extensions.
+     *
+     * @return string[]
      */
     public function acceptedFiles(): array
     {
         return self::accepted($this->authMimes(), $this->authExts());
     }
 
-    /** Dropzone `acceptedFiles` for images: mimes then dotted extensions. */
+    /**
+     * Dropzone `acceptedFiles` for images: mimes then dotted extensions.
+     *
+     * @return string[]
+     */
     public function imageAcceptedFiles(): array
     {
         return self::accepted($this->mimesImage, $this->extsImage);
     }
 
-    /** Dropzone `acceptedFiles` for documents: mimes then dotted extensions. */
+    /**
+     * Dropzone `acceptedFiles` for documents: mimes then dotted extensions.
+     *
+     * @return string[]
+     */
     public function documentAcceptedFiles(): array
     {
         return self::accepted($this->mimesDocument, $this->extsDocument);
@@ -152,6 +172,11 @@ final class MediaConfig
         ];
     }
 
+    /**
+     * @param string[] $mimes
+     * @param string[] $exts
+     * @return string[]
+     */
     private static function accepted(array $mimes, array $exts): array
     {
         $accepted = [];

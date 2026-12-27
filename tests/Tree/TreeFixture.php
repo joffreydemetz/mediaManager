@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\MediaManager\Tests\Tree;
 
 use Symfony\Component\Filesystem\Filesystem;

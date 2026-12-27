@@ -37,10 +37,10 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 final class MediaManager
 {
     /** What trim() removes from a submitted name: PHP 8.6's default set, the form feed included, on every version. */
-    private const TRIM = " \n\r\t\v\0\f";
+    private const string TRIM = " \n\r\t\v\0\f";
 
     /** Never listed, whatever the folder */
-    private const NOISE_FILES = ['.DS_Store', 'Thumbs.db'];
+    private const array NOISE_FILES = ['.DS_Store', 'Thumbs.db'];
 
     private PathResolver $paths;
     private ?Uploader $uploader = null;
@@ -213,7 +213,8 @@ final class MediaManager
 
     /**
      * The folder tree, wrapped in its ROOT node, with the branch leading to
-     * `$activeFolder` flagged active.
+     * `$activeFolder` flagged active. Each node: `value` (wire form), `readable`, `text`,
+     * `level`, `active`, `selected` (the ROOT has none) and `children`.
      */
     public function getTree(string $activeFolder): object
     {
@@ -233,6 +234,7 @@ final class MediaManager
      *
      * @param callable|null $imageResolver  fn(string $relPath): ?array{thumb: string, orientation: string}
      *                                      returning null drops the file
+     * @return list<\stdClass>  each a `name`, a `level` and `files` (`value`, `text`, `valid`, `thumb`, `orientation`, `url`)
      */
     public function getSelectorList(string $folder, string $urlBase = '', ?callable $imageResolver = null): array
     {
@@ -243,9 +245,11 @@ final class MediaManager
     }
 
     /**
-     * The Redactor image picker tree (see {@see ImageTree}).
+     * The image picker tree of an editor (see {@see ImageTree}).
      *
-     * @deprecated since 3.1.0, removed in 4.0.0: no consumer left; use getTree() / getSelectorList()
+     * @param array<string> $ignoreFolders
+     * @param array<string> $ignoreFiles
+     * @return array<mixed>
      */
     public function getRedactorImageTree(string $baseUrl, array $ignoreFolders = [], array $ignoreFiles = []): array
     {
@@ -258,9 +262,11 @@ final class MediaManager
     }
 
     /**
-     * The Redactor document picker list (see {@see DocumentTree}).
+     * The document picker list of an editor (see {@see DocumentTree}).
      *
-     * @deprecated since 3.1.0, removed in 4.0.0: no consumer left; use getTree() / getSelectorList()
+     * @param array<string> $ignoreFolders
+     * @param array<string> $ignoreFiles
+     * @return array<array{id: string, title: string, text: string, icon: string, url: string, ext: string}>
      */
     public function getRedactorDocumentTree(string $baseUrl, array $ignoreFolders = [], array $ignoreFiles = []): array
     {
@@ -341,8 +347,8 @@ final class MediaManager
             folder: \trim($folder, '/'),
             mime: $mime,
             sizeBytes: (int) $fi->getSize(),
-            createdAt: false !== ($ctime = $fi->getCTime()) ? $ctime : null,
-            modifiedAt: false !== ($mtime = $fi->getMTime()) ? $mtime : null,
+            createdAt: $fi->getCTime(),
+            modifiedAt: $fi->getMTime(),
             isImage: $isImage,
             width: $width,
             height: $height,
@@ -449,7 +455,7 @@ final class MediaManager
     /**
      * Create a folder in a parent folder ('' for the root).
      *
-     * The name is one segment: a /, \, [-], . or .. is refused (3.1.0; a slash used to create the nested folders).
+     * The name is one segment: a /, \, [-], . or .. is refused.
      * Success: MEDIAMANAGER_SUCCESS_DIRCREATE, `folder` = the new folder's library path.
      */
     public function createFolder(string $parentFolder, string $name): OperationResult
@@ -815,7 +821,7 @@ final class MediaManager
     /**
      * Check and store an uploaded file in a folder (wire form or not): quotas, extension, byte mime, size; an image is fitted within maxPictureLongSide.
      *
-     * The file name is cleaned (see Uploader); a client name holding a NUL byte is refused (3.1.0).
+     * The file name is cleaned (see Uploader); a client name holding a NUL byte is refused.
      */
     public function upload(UploadedFile $file, string $folder, bool $overwrite = false): UploadResult
     {

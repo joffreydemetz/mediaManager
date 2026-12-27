@@ -2,25 +2,29 @@
 
 ## From 3.x to 4.0.0
 
-4.0.0 requires **PHP 8.5**. Until you move, stay on `^3.1`: 3.1.0 runs on PHP 8.2 to 8.6 without a deprecation and keeps receiving fixes on the `3.1` branch.
+4.0.0 requires **PHP 8.5** and runs on 8.6, with Symfony 7.4 or 8. On PHP 8.2 to 8.4, stay on the 3.1 line
+(`^3.1`): it still gets fixes. `MediaManager` has the same methods and gives the same results.
 
-### Requirements
+### The picker trees stay
 
-- PHP 8.5 or higher, with `gd` and `fileinfo`.
-- Symfony components `^7.4.27 || ^8.0` (filesystem `^7.4.23 || ^8.0`).
-- PHPUnit 13 for the test suite.
+3.1.0 announced the removal of `Tree`, `ImageTree`, `DocumentTree`, `getRedactorImageTree()` and
+`getRedactorDocumentTree()`. They stay, and are no longer deprecated. Two changes in what they give:
 
-### Strict types
+- `path`, on the folders of an `ImageTree`, starts at the library root (`photos/2024/`). It was the absolute path
+  on the server: add your own root if you read a file with it.
+- An extension in capitals counts as the same in small letters: `PHOTO.JPG` moves from the documents to the
+  images.
 
-Every file declares `strict_types=1` (12 of 15 did; the three left were the `Tree` classes, which go).
+A subclass of `Tree` must declare the same types: `: static` on the setters, `: bool` on `tree()`,
+`checkFileType(string $ext)`.
 
-### Removed
+### Also in 4.0.0
 
-- The `JDZ\MediaManager\Tree` namespace (`Tree`, `ImageTree`, `DocumentTree`) and `MediaManager::getRedactorImageTree()` / `getRedactorDocumentTree()`. Use `getTree()` for a folder tree and `getSelectorList()` for a picker.
+- The value objects are `readonly` classes. Nothing changes for code that reads them.
+- `declare(strict_types=1)` in every file. It applies to the package's own code: how your code calls it
+  does not change.
+- PHPUnit 13 for the package's own tests.
 
-### Changed
-
-- Every method declares its parameter and return types.
 ## From 2.x to 3.0.0
 
 - **Uploads are checked on the stored extension and the bytes.** The browser's mime type no longer lets a file in: list every extension you accept in `extsImage` / `extsDocument` (add `jfif` if your users drop those), and expect the new `MEDIAMANAGER_ERROR_UPLOAD_EXTENSION` key (`%ext%`, `%mime%`) in your translations.

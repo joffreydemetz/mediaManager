@@ -19,16 +19,20 @@ namespace JDZ\MediaManager\ValueObject;
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
-final class FilesystemStats
+final readonly class FilesystemStats
 {
-    /** Prefer measure(), which rules on the quotas. */
+    /**
+     * Prefer measure(), which rules on the quotas.
+     *
+     * @param list<array{key: string, params: array<string, mixed>}> $errors
+     */
     public function __construct(
-        public readonly int $numFiles,
-        public readonly int $weightFiles,
-        public readonly int $maxNumFiles,
-        public readonly int $maxWeightFiles,
-        public readonly bool $uploadable,
-        public readonly array $errors = [],
+        public int $numFiles,
+        public int $weightFiles,
+        public int $maxNumFiles,
+        public int $maxWeightFiles,
+        public bool $uploadable,
+        public array $errors = [],
     ) {}
 
     /**
@@ -38,7 +42,7 @@ final class FilesystemStats
      *
      * @param int $totalBytes  cumulated size of every file in the library
      */
-    public static function measure(int $numFiles, int $totalBytes, int $maxNumFiles, int $maxWeightFiles): static
+    public static function measure(int $numFiles, int $totalBytes, int $maxNumFiles, int $maxWeightFiles): self
     {
         $errors = [];
         $uploadable = true;
@@ -61,11 +65,13 @@ final class FilesystemStats
             $uploadable = false;
         }
 
-        return new static($numFiles, $weightFiles, $maxNumFiles, $maxWeightFiles, $uploadable, $errors);
+        return new self($numFiles, $weightFiles, $maxNumFiles, $maxWeightFiles, $uploadable, $errors);
     }
 
     /**
      * The scalars, ready to merge with the consumer's translated `errors`.
+     *
+     * @return array<string, int|bool>
      */
     public function toArray(): array
     {

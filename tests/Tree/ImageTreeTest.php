@@ -1,9 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\MediaManager\Tests\Tree;
 
+use JDZ\MediaManager\Tree\DocumentTree;
 use JDZ\MediaManager\Tree\ImageTree;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
 
 class ImageTreeTest extends TestCase
 {
@@ -76,6 +80,31 @@ class ImageTreeTest extends TestCase
 
         $this->assertSame(['manual.pdf'], array_column($tree['files'], 'id'));
         $this->assertEqualsCanonicalizing(['docs', 'photos'], array_column($tree['folders'], 'label'));
+    }
+
+    /** 4.0.0: the path is the folder's in the library (it was the one on the server, sent to the browser) */
+    public function testTheFolderPathIsFromTheLibraryRoot(): void
+    {
+        (new Filesystem())->dumpFile($this->fixturePath() . 'photos/2024/c.jpg', 'c');
+
+        $tree = (new ImageTree())->setBasePath($this->fixturePath())->setBaseUrl('../media/')->getTree();
+        $photos = array_column($tree['folders'], null, 'label')['photos'];
+
+        $this->assertSame(['photos/', 'photos/2024/'], [$photos['path'], $photos['folders'][0]['path']]);
+        $this->assertStringNotContainsString(basename($this->fixtureDir), (string) json_encode($tree));
+    }
+
+    /** 4.0.0: PHOTO.JPG is an image (it was listed with the documents) */
+    public function testTheCaseOfAnExtensionDoesNotCount(): void
+    {
+        (new Filesystem())->dumpFile($this->fixturePath() . 'photos/PHOTO.JPG', 'x');
+
+        $tree = (new ImageTree())->setBasePath($this->fixturePath())->setBaseUrl('../media/')->getTree();
+        $photos = array_column($tree['folders'], null, 'label')['photos'];
+        $documents = (new DocumentTree())->setBasePath($this->fixturePath())->setBaseUrl('../media/')->getTree();
+
+        $this->assertSame(['PHOTO', 'JPG'], [array_column($photos['files'], null, 'id')['PHOTO.JPG']['title'], array_column($photos['files'], null, 'id')['PHOTO.JPG']['ext']]);
+        $this->assertNotContains('PHOTO.JPG', array_column($documents, 'id'));
     }
 
     public function testFileEntryShape(): void

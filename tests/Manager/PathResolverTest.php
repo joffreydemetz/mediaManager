@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\MediaManager\Tests\Manager;
 
 use JDZ\MediaManager\Manager\PathResolver;

@@ -28,7 +28,7 @@ use Symfony\Component\Filesystem\Path;
  */
 final class ImageProtector
 {
-    private const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif'];
+    private const array IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif'];
 
     /** Backups go to the protect folder of the config; the watermark is its watermarkPath. */
     public function __construct(private readonly MediaConfig $config) {}

@@ -28,7 +28,7 @@ use Symfony\Component\Finder\Finder;
  */
 final class ProtectMigration
 {
-    private const NOISE_FILES = ['.DS_Store', 'Thumbs.db'];
+    private const array NOISE_FILES = ['.DS_Store', 'Thumbs.db'];
 
     /** The migration of the protect folder of the config. */
     public function __construct(private readonly MediaConfig $config) {}

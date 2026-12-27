@@ -16,15 +16,15 @@ namespace JDZ\MediaManager\ValueObject;
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
-final class FolderInfo
+final readonly class FolderInfo
 {
     /** Counts and size of the folder and everything under it. */
     public function __construct(
-        public readonly string $name,
-        public readonly string $path,
-        public readonly int $nbFolders,
-        public readonly int $nbFiles,
-        public readonly int $sizeBytes,
+        public string $name,
+        public string $path,
+        public int $nbFolders,
+        public int $nbFiles,
+        public int $sizeBytes,
     ) {}
 
     /**

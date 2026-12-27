@@ -16,26 +16,26 @@ namespace JDZ\MediaManager\ValueObject;
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
-final class ImageMetadata
+final readonly class ImageMetadata
 {
-    public const LANDSCAPE = 'landscape';
-    public const PORTRAIT = 'portrait';
-    public const SQUARE = 'square';
+    public const string LANDSCAPE = 'landscape';
+    public const string PORTRAIT = 'portrait';
+    public const string SQUARE = 'square';
 
     /** Prefer forImage() / forOther(). */
     public function __construct(
-        public readonly string $path,
-        public readonly string $fullPath,
-        public readonly string $mime,
-        public readonly bool $isImage,
-        public readonly ?int $width = null,
-        public readonly ?int $height = null,
-        public readonly ?float $ratio = null,
-        public readonly string $orientation = '',
+        public string $path,
+        public string $fullPath,
+        public string $mime,
+        public bool $isImage,
+        public ?int $width = null,
+        public ?int $height = null,
+        public ?float $ratio = null,
+        public string $orientation = '',
     ) {}
 
     /** An image: its dimensions, ratio (one decimal) and orientation. */
-    public static function forImage(string $path, string $fullPath, string $mime, int $width, int $height): static
+    public static function forImage(string $path, string $fullPath, string $mime, int $width, int $height): self
     {
         if ($width > $height) {
             $orientation = self::LANDSCAPE;
@@ -45,7 +45,7 @@ final class ImageMetadata
             $orientation = self::SQUARE;
         }
 
-        return new static(
+        return new self(
             $path,
             $fullPath,
             $mime,
@@ -58,9 +58,9 @@ final class ImageMetadata
     }
 
     /** Any other file: path and mime only. */
-    public static function forOther(string $path, string $fullPath, string $mime): static
+    public static function forOther(string $path, string $fullPath, string $mime): self
     {
-        return new static($path, $fullPath, $mime, false);
+        return new self($path, $fullPath, $mime, false);
     }
 
     /** @return array<string, mixed>  the properties as an array */

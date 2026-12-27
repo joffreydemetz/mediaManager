@@ -7,14 +7,14 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace JDZ\MediaManager\Tree;
 
 use Symfony\Component\Finder\Finder;
 
 /**
- * Document Tree: a flat list of the documents of the library, for the Redactor picker.
- *
- * @deprecated since 3.1.0, removed in 4.0.0: no consumer left
+ * Document Tree: a flat list of the documents of the library, for the link picker of an editor.
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
@@ -36,7 +36,7 @@ class DocumentTree extends Tree
      * @param array<mixed>  $tree  The list, filled in place.
      * @return bool  Whether the list holds an entry.
      */
-    protected function tree(array &$tree, string $path)
+    protected function tree(array &$tree, string $path): bool
     {
         $path = $this->normalizePath($path);
 
@@ -50,7 +50,7 @@ class DocumentTree extends Tree
         }
         if ($_folders) {
             foreach ($_folders as $_folder) {
-                if (in_array($_folder, $this->ignoreFolders)) {
+                if (in_array($_folder, $this->ignoreFolders, true)) {
                     continue;
                 }
 
@@ -71,37 +71,17 @@ class DocumentTree extends Tree
                     continue;
                 }
 
-                if (in_array($_file, $this->ignoreFiles)) {
+                if (in_array($_file, $this->ignoreFiles, true)) {
                     continue;
                 }
 
-                switch ($ext) {
-                    case 'doc':
-                    case 'docx':
-                    case 'odt':
-                        $icon = 'doc';
-                        break;
-
-                    case 'xls':
-                    case 'xlsx':
-                    case 'ods':
-                        $icon = 'xls';
-                        break;
-
-                    case 'ppt':
-                    case 'pptx':
-                    case 'odp':
-                        $icon = 'ppt';
-                        break;
-
-                    case 'pdf':
-                        $icon = 'pdf';
-                        break;
-
-                    default:
-                        $icon = '';
-                        break;
-                }
+                $icon = match (strtolower($ext)) {
+                    'doc', 'docx', 'odt' => 'doc',
+                    'xls', 'xlsx', 'ods' => 'xls',
+                    'ppt', 'pptx', 'odp' => 'ppt',
+                    'pdf' => 'pdf',
+                    default => '',
+                };
 
                 $tree[] = [
                     'id'    => $_file,
@@ -114,7 +94,7 @@ class DocumentTree extends Tree
             }
         }
 
-        // the list is flat (it never had a `folders` key): whether it holds an entry
+        // the list is flat: whether it holds an entry
         return [] !== $tree;
     }
 }

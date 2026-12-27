@@ -32,16 +32,16 @@ use function Symfony\Component\String\u;
 final class Uploader
 {
     /** How many `-1`, `-2`, .. suffixes to try before giving up on a collision */
-    private const MAX_COLLISION_TRIES = 4;
+    private const int MAX_COLLISION_TRIES = 4;
 
     /** Extensions stored under another name */
-    private const EXTENSION_ALIASES = ['jpeg' => 'jpg', 'jfif' => 'jpg'];
+    private const array EXTENSION_ALIASES = ['jpeg' => 'jpg', 'jfif' => 'jpg'];
 
     /**
      * The mime types `finfo` may report for a stored extension. An extension
      * missing here falls back on the configured mime lists.
      */
-    private const EXTENSION_MIMES = [
+    private const array EXTENSION_MIMES = [
         'jpg' => ['image/jpeg'],
         'png' => ['image/png'],
         'gif' => ['image/gif'],

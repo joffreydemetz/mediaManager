@@ -19,21 +19,21 @@ namespace JDZ\MediaManager\ValueObject;
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
-final class FileInfo
+final readonly class FileInfo
 {
     /** Sizes in bytes, dates as Unix timestamps, dimensions for images only. */
     public function __construct(
-        public readonly string $name,
-        public readonly string $namenoext,
-        public readonly string $ext,
-        public readonly string $folder,
-        public readonly string $mime,
-        public readonly int $sizeBytes,
-        public readonly ?int $createdAt = null,
-        public readonly ?int $modifiedAt = null,
-        public readonly bool $isImage = false,
-        public readonly ?int $width = null,
-        public readonly ?int $height = null,
+        public string $name,
+        public string $namenoext,
+        public string $ext,
+        public string $folder,
+        public string $mime,
+        public int $sizeBytes,
+        public ?int $createdAt = null,
+        public ?int $modifiedAt = null,
+        public bool $isImage = false,
+        public ?int $width = null,
+        public ?int $height = null,
     ) {}
 
     /**

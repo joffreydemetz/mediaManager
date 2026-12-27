@@ -16,30 +16,35 @@ namespace JDZ\MediaManager\ValueObject;
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
-final class UploadResult
+final readonly class UploadResult
 {
+    /** @param array<string, mixed> $params */
     private function __construct(
-        public readonly bool $success,
-        public readonly string $key = '',
-        public readonly array $params = [],
-        public readonly string $originalName = '',
-        public readonly string $id = '',
-        public readonly string $filename = '',
-        public readonly string $folder = '',
+        public bool $success,
+        public string $key = '',
+        public array $params = [],
+        public string $originalName = '',
+        public string $id = '',
+        public string $filename = '',
+        public string $folder = '',
     ) {}
 
     /**
      * @param string $id  the cleaned base name, without extension
      */
-    public static function ok(string $originalName, string $id, string $filename, string $folder): static
+    public static function ok(string $originalName, string $id, string $filename, string $folder): self
     {
-        return new static(true, '', [], $originalName, $id, $filename, $folder);
+        return new self(true, '', [], $originalName, $id, $filename, $folder);
     }
 
-    /** A refused upload: a MEDIAMANAGER_ERROR_* translation key, its params, the client file name. */
-    public static function fail(string $key, array $params = [], string $originalName = ''): static
+    /**
+     * A refused upload: a MEDIAMANAGER_ERROR_* translation key, its params, the client file name.
+     *
+     * @param array<string, mixed> $params
+     */
+    public static function fail(string $key, array $params = [], string $originalName = ''): self
     {
-        return new static(false, $key, $params, $originalName);
+        return new self(false, $key, $params, $originalName);
     }
 
     /** Whether the file was stored. */

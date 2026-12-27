@@ -8,7 +8,7 @@ Framework-agnostic media library management: browse, reshape and fill a media fo
 composer require jdz/mediamanager
 ```
 
-Requires PHP 8.2 or higher (tested on PHP 8.2 to 8.6) with the `gd` and `fileinfo` extensions; `exif` is optional (without it an uploaded photo is resized but not turned upright).
+Requires PHP 8.5 or higher (tested on 8.5 and 8.6; on PHP 8.2 to 8.4, use the 3.1 line, `^3.1`) with the `gd` and `fileinfo` extensions; `exif` is optional (without it an uploaded photo is resized but not turned upright).
 
 ## MediaManager
 
@@ -145,9 +145,7 @@ The package never renders a message. It returns keys, which the consumer transla
 
 ## Trees
 
-**Deprecated since 3.1.0, removed in 4.0.0**: no consumer uses them; `getTree()` and `getSelectorList()` cover the pickers.
-
-`ImageTree` builds a nested folders/files structure; `DocumentTree` builds a flat list with per-type icons. Both skip entries whose basename starts with `_`, and accept ignore lists. Reachable directly, or through `getRedactorImageTree()` / `getRedactorDocumentTree()`.
+For the link and image pickers of an editor. `ImageTree` builds a nested folders/files structure; `DocumentTree` builds a flat list with per-type icons. Both skip entries whose basename starts with `_`, and accept ignore lists; the case of an extension does not count. Reachable directly, or through `getRedactorImageTree()` / `getRedactorDocumentTree()`.
 
 ```php
 use JDZ\MediaManager\Tree\ImageTree;
@@ -160,7 +158,7 @@ $images = (new ImageTree())
   ->setIgnoreFiles(['share.jpg'])
   ->getTree();
 // ['folders' => [['label','path','files' => [...]], ...], 'files' => [['url','id','title','ext'], ...]]
-// `path` is the absolute server path of the folder: do not send the tree to a browser as is
+// `path` is the folder's, from the library root
 
 $documents = (new DocumentTree())
   ->setBasePath($publicPath . 'media/')

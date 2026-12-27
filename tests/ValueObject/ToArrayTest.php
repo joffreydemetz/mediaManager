@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\MediaManager\Tests\ValueObject;
 
 use JDZ\MediaManager\ValueObject\FileInfo;
