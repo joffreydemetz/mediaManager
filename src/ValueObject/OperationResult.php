@@ -21,47 +21,47 @@ namespace JDZ\MediaManager\ValueObject;
  */
 final class OperationResult
 {
-  private function __construct(
-    public readonly bool $success,
-    public readonly string $key = '',
-    public readonly array $params = [],
-    public readonly array $data = [],
-  ) {}
+    private function __construct(
+        public readonly bool $success,
+        public readonly string $key = '',
+        public readonly array $params = [],
+        public readonly array $data = [],
+    ) {}
 
-  /** A success: a translation key, its params, and the payload (folder, file, parent...). */
-  public static function ok(string $key = '', array $params = [], array $data = []): static
-  {
-    return new static(true, $key, $params, $data);
-  }
+    /** A success: a translation key, its params, and the payload (folder, file, parent...). */
+    public static function ok(string $key = '', array $params = [], array $data = []): static
+    {
+        return new static(true, $key, $params, $data);
+    }
 
-  /** A failure: a MEDIAMANAGER_ERROR_* translation key and its params. */
-  public static function fail(string $key, array $params = [], array $data = []): static
-  {
-    return new static(false, $key, $params, $data);
-  }
+    /** A failure: a MEDIAMANAGER_ERROR_* translation key and its params. */
+    public static function fail(string $key, array $params = [], array $data = []): static
+    {
+        return new static(false, $key, $params, $data);
+    }
 
-  /** Whether the operation succeeded. */
-  public function isSuccess(): bool
-  {
-    return $this->success;
-  }
+    /** Whether the operation succeeded. */
+    public function isSuccess(): bool
+    {
+        return $this->success;
+    }
 
-  /**
-   * A value from the operation payload (new folder path, parent, file name, ..).
-   */
-  public function get(string $key, mixed $default = null): mixed
-  {
-    return $this->data[$key] ?? $default;
-  }
+    /**
+     * A value from the operation payload (new folder path, parent, file name, ..).
+     */
+    public function get(string $key, mixed $default = null): mixed
+    {
+        return $this->data[$key] ?? $default;
+    }
 
-  /** @return array<string, mixed>  the result as an array */
-  public function toArray(): array
-  {
-    return [
-      'success' => $this->success,
-      'key' => $this->key,
-      'params' => $this->params,
-      'data' => $this->data,
-    ];
-  }
+    /** @return array<string, mixed>  the result as an array */
+    public function toArray(): array
+    {
+        return [
+            'success' => $this->success,
+            'key' => $this->key,
+            'params' => $this->params,
+            'data' => $this->data,
+        ];
+    }
 }
